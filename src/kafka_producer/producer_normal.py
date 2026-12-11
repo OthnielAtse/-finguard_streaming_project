@@ -5,18 +5,18 @@ import logging
 import random
 import signal
 import time
-from pathlib import Path
-
-from confluent_kafka import Producer
 
 from config import Settings, load_settings
+from confluent_kafka import Producer
 from customer_generator import CustomerGenerator
-from merchant_generator import MerchantGenerator
 from fraud_engine import FraudEngine
+from merchant_generator import MerchantGenerator
 from transaction_generator import TransactionGenerator
 from utils import validate_json_payload
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
+)
 logger = logging.getLogger(__name__)
 
 
@@ -80,7 +80,10 @@ def main() -> None:
         output_path=data_dir / "merchants.csv",
     ).generate()
 
-    fraud_engine = FraudEngine(fraud_percentage=settings_no_fraud.fraud_percentage, seed=settings_no_fraud.random_seed)
+    fraud_engine = FraudEngine(
+        fraud_percentage=settings_no_fraud.fraud_percentage,
+        seed=settings_no_fraud.random_seed,
+    )
     txn_gen = TransactionGenerator(
         customers=customers,
         merchants=merchants,
@@ -100,7 +103,9 @@ def main() -> None:
     signal.signal(signal.SIGTERM, _handle_signal)
 
     try:
-        logger.info("Starting normal producer for topic=%s", settings_no_fraud.topic_name)
+        logger.info(
+            "Starting normal producer for topic=%s", settings_no_fraud.topic_name
+        )
         while running:
             txn = _prepare_transaction(txn_gen.generate_transaction())
             payload = _build_payload(txn)

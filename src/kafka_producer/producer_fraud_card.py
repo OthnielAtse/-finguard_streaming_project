@@ -4,18 +4,18 @@ import json
 import logging
 import random
 import signal
-import time
-
-from confluent_kafka import Producer
 
 from config import load_settings
+from confluent_kafka import Producer
 from customer_generator import CustomerGenerator
-from merchant_generator import MerchantGenerator
 from fraud_engine import FraudEngine
+from merchant_generator import MerchantGenerator
 from transaction_generator import TransactionGenerator
 from utils import validate_json_payload
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
+)
 logger = logging.getLogger(__name__)
 
 ## Update card number to a specific value for testing purposes
@@ -69,7 +69,9 @@ def main() -> None:
         output_path=data_dir / "merchants.csv",
     ).generate()
 
-    fraud_engine = FraudEngine(fraud_percentage=settings.fraud_percentage, seed=settings.random_seed)
+    fraud_engine = FraudEngine(
+        fraud_percentage=settings.fraud_percentage, seed=settings.random_seed
+    )
     txn_gen = TransactionGenerator(
         customers=customers,
         merchants=merchants,
@@ -105,7 +107,12 @@ def main() -> None:
             value=json.dumps(payload),
         )
         producer.poll(0)
-        logger.info("Produced %s | Amount=%.2f | Card=%s", txn.transaction_id, txn.amount, txn.card_number)
+        logger.info(
+            "Produced %s | Amount=%.2f | Card=%s",
+            txn.transaction_id,
+            txn.amount,
+            txn.card_number,
+        )
 
     except KeyboardInterrupt:
         logger.info("Interrupted by user; shutting down.")

@@ -1,12 +1,8 @@
 from __future__ import annotations
 
 import random
-from datetime import datetime, timezone
-from typing import Any
 
 import numpy as np
-import pandas as pd
-
 from fraud_engine import FraudEngine
 from models import Customer, Merchant, Transaction
 from utils import generate_id, utc_now_iso
@@ -85,7 +81,9 @@ class TransactionGenerator:
         elif merchant.merchant_category == "ATM":
             amount = self.np_rng.uniform(500, 5000)
         else:
-            amount = self.np_rng.normal(loc=(min_spend + max_spend) / 2, scale=(max_spend - min_spend) / 5)
+            amount = self.np_rng.normal(
+                loc=(min_spend + max_spend) / 2, scale=(max_spend - min_spend) / 5
+            )
             amount = max(50, min(amount, max_spend * 2))
         return float(round(amount, 2))
 
@@ -99,12 +97,22 @@ class TransactionGenerator:
             "Platinum": ["Hotel", "Airline", "Jewellery", "Electronics"],
             "Corporate": ["Fuel", "Travel", "Restaurant", "Hotel"],
         }
-        preferred_categories = category_preferences.get(customer.customer_segment, ["Shopping"])
-        merchants_in_pref = [merchant for merchant in self.merchants if merchant.merchant_category in preferred_categories]
+        preferred_categories = category_preferences.get(
+            customer.customer_segment, ["Shopping"]
+        )
+        merchants_in_pref = [
+            merchant
+            for merchant in self.merchants
+            if merchant.merchant_category in preferred_categories
+        ]
         return self.random.choice(merchants_in_pref)
 
-    def _is_international_transaction(self, customer: Customer, merchant: Merchant) -> bool:
-        travel_flag = customer.country != merchant.country and self.random.random() < 0.3
+    def _is_international_transaction(
+        self, customer: Customer, merchant: Merchant
+    ) -> bool:
+        travel_flag = (
+            customer.country != merchant.country and self.random.random() < 0.3
+        )
         return travel_flag or merchant.country != customer.preferred_country
 
     def _choose_currency(self, is_international: bool) -> str:
@@ -115,7 +123,13 @@ class TransactionGenerator:
     def _choose_transaction_type(self, merchant: Merchant) -> str:
         if merchant.merchant_category == "ATM":
             return "ATM"
-        if merchant.merchant_category in {"Shopping", "Electronics", "Grocery", "Pharmacy", "Restaurant"}:
+        if merchant.merchant_category in {
+            "Shopping",
+            "Electronics",
+            "Grocery",
+            "Pharmacy",
+            "Restaurant",
+        }:
             return self.random.choice(["PURCHASE", "ONLINE"])
         return "PURCHASE"
 

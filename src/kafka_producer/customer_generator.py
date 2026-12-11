@@ -2,12 +2,10 @@ from __future__ import annotations
 
 import random
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pandas as pd
 from faker import Faker
-
 from models import Customer
 from utils import ensure_parent_dir, generate_id
 
@@ -36,13 +34,19 @@ class CustomerGenerator:
 
     def _generate_customer(self, index: int) -> Customer:
         gender = self.random.choice(["Male", "Female", "Other"])
-        first_name = self.fake.first_name_male() if gender == "Male" else self.fake.first_name_female()
+        first_name = (
+            self.fake.first_name_male()
+            if gender == "Male"
+            else self.fake.first_name_female()
+        )
         last_name = self.fake.last_name()
         city, state, country = self._pick_location(index)
         segment = self._pick_segment(index)
         annual_income = self._pick_income(segment)
         preferred_min, preferred_max = self._pick_spend_range(segment, annual_income)
-        account_open_date = self.fake.date_between(start_date="-8y", end_date="today").isoformat()
+        account_open_date = self.fake.date_between(
+            start_date="-8y", end_date="today"
+        ).isoformat()
         risk_score = min(100, max(5, int(self.np_rng.normal(loc=35, scale=18))))
         card_number = self._generate_card_number()
         card_type = self.random.choice(["Visa", "Mastercard", "RuPay", "Amex"])
@@ -107,7 +111,9 @@ class CustomerGenerator:
         low, high = mapping[segment]
         return self.random.uniform(low, high)
 
-    def _pick_spend_range(self, segment: str, annual_income: float) -> tuple[float, float]:
+    def _pick_spend_range(
+        self, segment: str, annual_income: float
+    ) -> tuple[float, float]:
         if segment == "Regular":
             return annual_income * 0.02, annual_income * 0.08
         if segment == "Gold":

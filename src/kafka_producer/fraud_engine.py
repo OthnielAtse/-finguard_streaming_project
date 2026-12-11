@@ -2,8 +2,7 @@ from __future__ import annotations
 
 import random
 from collections import deque
-from datetime import datetime, timedelta
-from typing import Deque
+from datetime import UTC, datetime, timedelta
 
 from models import Transaction
 
@@ -14,7 +13,7 @@ class FraudEngine:
     def __init__(self, fraud_percentage: float, seed: int) -> None:
         self.fraud_percentage = fraud_percentage
         self.random = random.Random(seed)
-        self.customer_history: dict[str, Deque[Transaction]] = {}
+        self.customer_history: dict[str, deque[Transaction]] = {}
         self._reason_weights = {
             "HIGH_VALUE_TRANSACTION": 40,
             "IMPOSSIBLE_TRAVEL": 50,
@@ -48,7 +47,10 @@ class FraudEngine:
             previous is not None
             and previous.city == "Delhi"
             and transaction.city == "London"
-            and self._minutes_between(previous.transaction_timestamp, transaction.transaction_timestamp) <= 20
+            and self._minutes_between(
+                previous.transaction_timestamp, transaction.transaction_timestamp
+            )
+            <= 20
         ):
             score += self._reason_weights["IMPOSSIBLE_TRAVEL"]
             reasons.append("IMPOSSIBLE_TRAVEL")
@@ -73,7 +75,9 @@ class FraudEngine:
             score += self._reason_weights["VELOCITY_FRAUD"]
             reasons.append("VELOCITY_FRAUD")
 
-        if 5 <= transaction.amount <= 20 and self._is_card_testing(transaction.customer_id):
+        if 5 <= transaction.amount <= 20 and self._is_card_testing(
+            transaction.customer_id
+        ):
             score += self._reason_weights["CARD_TESTING"]
             reasons.append("CARD_TESTING")
 
@@ -93,7 +97,9 @@ class FraudEngine:
         return score, reason
 
     def _record_transaction(self, transaction: Transaction) -> None:
-        history = self.customer_history.setdefault(transaction.customer_id, deque(maxlen=50))
+        history = self.customer_history.setdefault(
+            transaction.customer_id, deque(maxlen=50)
+        )
         history.append(transaction)
 
     def _get_previous_transaction(self, customer_id: str) -> Transaction | None:
@@ -105,13 +111,21 @@ class FraudEngine:
     def _is_velocity_fraud(self, customer_id: str) -> bool:
         history = self.customer_history.get(customer_id, deque())
         cutoff = datetime.now().replace(tzinfo=None) - timedelta(seconds=30)
-        recent = [txn for txn in history if self._parse_timestamp(txn.transaction_timestamp) >= cutoff]
+        recent = [
+            txn
+            for txn in history
+            if self._parse_timestamp(txn.transaction_timestamp) >= cutoff
+        ]
         return len(recent) >= 5
 
     def _is_card_testing(self, customer_id: str) -> bool:
         history = self.customer_history.get(customer_id, deque())
         cutoff = datetime.now().replace(tzinfo=None) - timedelta(seconds=60)
-        recent = [txn for txn in history if self._parse_timestamp(txn.transaction_timestamp) >= cutoff]
+        recent = [
+            txn
+            for txn in history
+            if self._parse_timestamp(txn.transaction_timestamp) >= cutoff
+        ]
         return len(recent) >= 3
 
     def _minutes_between(self, first: str, second: str) -> float:
@@ -121,4 +135,9 @@ class FraudEngine:
 
     @staticmethod
     def _parse_timestamp(value: str) -> datetime:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")).replace(tzinfo=None)
+        timestamp = datetime.fromisoformat(value)
+
+        if timestamp.tzinfo is None:
+            raise ValueError("Timestamp must include a timezone")
+
+        return timestamp.astimezone(UTC)
