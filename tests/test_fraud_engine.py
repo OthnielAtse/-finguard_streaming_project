@@ -1,6 +1,5 @@
-from datetime import datetime
-
 from fraud_engine import FraudEngine
+from utils import utc_now_iso
 
 
 def test_normal_transaction_has_zero_score(
@@ -46,13 +45,13 @@ def test_sixth_recent_transaction_triggers_velocity_rule(
     engine = FraudEngine(fraud_percentage=0, seed=1)
     for _ in range(5):
         engine.evaluate(
-            transaction_factory(transaction_timestamp=datetime.now().isoformat()),
+            transaction_factory(transaction_timestamp=utc_now_iso()),
             sample_customer,
             sample_merchant,
         )
 
     score, reason = engine.evaluate(
-        transaction_factory(transaction_timestamp=datetime.now().isoformat()),
+        transaction_factory(transaction_timestamp=utc_now_iso()),
         sample_customer,
         sample_merchant,
     )

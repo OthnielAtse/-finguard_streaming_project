@@ -110,7 +110,7 @@ class FraudEngine:
 
     def _is_velocity_fraud(self, customer_id: str) -> bool:
         history = self.customer_history.get(customer_id, deque())
-        cutoff = datetime.now().replace(tzinfo=None) - timedelta(seconds=30)
+        cutoff = datetime.now(UTC) - timedelta(seconds=30)
         recent = [
             txn
             for txn in history
@@ -120,7 +120,7 @@ class FraudEngine:
 
     def _is_card_testing(self, customer_id: str) -> bool:
         history = self.customer_history.get(customer_id, deque())
-        cutoff = datetime.now().replace(tzinfo=None) - timedelta(seconds=60)
+        cutoff = datetime.now(UTC) - timedelta(seconds=60)
         recent = [
             txn
             for txn in history
